@@ -19,11 +19,11 @@ const ClassCard = ({ classItem, onEdit, onDelete }: ClassCardProps) => {
   };
 
   return (
-    <Card className="hover:shadow-md transition-all hover-scale animate-fade-in">
+    <Card className="shadow-none">
       <CardContent className="p-4">
         <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg mb-1">{classItem.course_name}</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="mb-1 break-words text-lg font-semibold">{classItem.course_name}</h3>
             {classItem.course_code && (
               <p className="text-sm text-muted-foreground mb-2">{classItem.course_code}</p>
             )}
@@ -56,7 +56,7 @@ const ClassCard = ({ classItem, onEdit, onDelete }: ClassCardProps) => {
             </div>
 
             <div className="mt-2 flex flex-wrap gap-1">
-              {classItem.days_of_week.map((day) => (
+              {[...new Set(classItem.days_of_week)].map((day) => (
                 <span
                   key={day}
                   className="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded"
@@ -71,6 +71,7 @@ const ClassCard = ({ classItem, onEdit, onDelete }: ClassCardProps) => {
             <Button
               variant="ghost"
               size="icon"
+              aria-label={`Edit ${classItem.course_name}`}
               onClick={() => onEdit(classItem)}
             >
               <Pencil className="h-4 w-4" />
@@ -78,6 +79,7 @@ const ClassCard = ({ classItem, onEdit, onDelete }: ClassCardProps) => {
             <Button
               variant="ghost"
               size="icon"
+              aria-label={`Delete ${classItem.course_name}`}
               onClick={() => onDelete(classItem.id)}
             >
               <Trash2 className="h-4 w-4" />

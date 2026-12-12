@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import type { ImportClass } from "@/lib/schedule-import";
 
 export type Schedule = {
   id: string;
@@ -119,6 +120,21 @@ export const useCreateClass = () => {
         variant: "destructive" 
       });
     },
+  });
+};
+
+export const useImportClasses = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (classes: ImportClass[]) => {
+      const { error } = await supabase.from("classes").upsert(classes, {
+        onConflict: "id",
+        ignoreDuplicates: true,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["classes"] }),
   });
 };
 

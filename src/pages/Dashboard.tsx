@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Calendar, MessageSquare, Compass, Bell, BellOff } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchedules, useClasses } from "@/hooks/useSchedules";
 import { useNotificationSettings } from "@/hooks/useNotificationSettings";
@@ -18,15 +16,16 @@ import { Capacitor } from "@capacitor/core";
 const Dashboard = () => {
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | undefined>();
-  const [userName, setUserName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   
-  const { data: schedules } = useSchedules(userId);
-  const { data: classes } = useClasses(schedules?.[0]?.id);
+  const { data: schedules, isLoading: schedulesLoading, isError: scheduleError } = useSchedules(userId);
+  const { data: classes, isLoading: classesLoading, isError: classError } = useClasses(schedules?.[0]?.id);
   const { data: settings } = useNotificationSettings(userId);
-  const { permission, requestPermission, scheduleClassReminder } = useNotifications();
+  const { permission, scheduleClassReminder } = useNotifications();
   const { requestPermissionAndGetToken } = useFirebaseMessaging(userId);
-  const [showNotificationBanner, setShowNotificationBanner] = useState(false);
+  const [promptDismissed, setPromptDismissed] = useState(false);
+  const showNotificationBanner =
+    !Capacitor.isNativePlatform() && permission === "default" && (settings?.enabled ?? true) && !promptDismissed;
   
   // Auto-schedule class notifications (native only)
   useClassNotifications(classes, settings);
@@ -39,25 +38,9 @@ const Dashboard = () => {
       }
       setUserId(session.user.id);
       
-      // Extract username from user metadata or email
-      const name = session.user.user_metadata?.full_name || 
-                   session.user.user_metadata?.name ||
-                   session.user.email?.split('@')[0] || 
-                   "there";
-      setUserName(name);
-      
       setLoading(false);
     });
   }, [navigate]);
-
-  // Request notification permission on first load (web only)
-  useEffect(() => {
-    const isNative = Capacitor.isNativePlatform();
-    // Show banner only on web if permission is default and either settings are enabled or don't exist yet
-    if (!isNative && permission === "default" && (!settings || settings.enabled)) {
-      setShowNotificationBanner(true);
-    }
-  }, [permission, settings]);
 
   // Schedule notifications for today's classes
   useEffect(() => {
@@ -69,31 +52,21 @@ const Dashboard = () => {
   }, [classes, settings, permission, scheduleClassReminder]);
 
   const handleEnableNotifications = async () => {
-    setShowNotificationBanner(false);
+    setPromptDismissed(true);
     
     // Use Firebase Cloud Messaging to get token and enable notifications
     await requestPermissionAndGetToken();
   };
 
-  const getNextClass = () => {
-    if (!classes) return null;
-    
-    const now = new Date();
-    const currentDay = now.toLocaleDateString("en-US", { weekday: "long" });
-    const currentTime = now.toTimeString().slice(0, 5);
-    
-    const todayClasses = classes.filter((c) => 
-      c.days_of_week.includes(currentDay) && c.start_time > currentTime
-    );
-    
-    if (todayClasses.length === 0) return null;
-    
-    return todayClasses.sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
-  };
+  const now = new Date();
+  const currentDay = format(now, "EEEE");
+  const currentTime = format(now, "HH:mm");
+  const todayClasses = (classes ?? [])
+    .filter((item) => item.days_of_week.includes(currentDay))
+    .sort((left, right) => left.start_time.localeCompare(right.start_time));
+  const nextClass = todayClasses.find((item) => item.start_time.slice(0, 5) >= currentTime);
 
-  const nextClass = getNextClass();
-
-  if (loading) {
+  if (loading || schedulesLoading || classesLoading) {
     return (
       <Layout>
         <DashboardSkeleton />
@@ -103,97 +76,77 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 animate-fade-in">
-        <div className="space-y-1 sm:space-y-2">
-          <p className="text-xs sm:text-sm text-muted-foreground">Welcome back{userName ? `, ${userName}` : ""}!</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            {format(new Date(), "EEEE, MMMM d, yyyy")}
-          </p>
-        </div>
+      <div className="space-y-6 py-2 sm:space-y-8 sm:py-5">
+        <header className="border-b pb-5 sm:pb-7">
+          <time className="text-sm font-medium text-muted-foreground" dateTime={format(now, "yyyy-MM-dd")}>
+            {format(now, "EEEE, MMMM d")}
+          </time>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">Today on campus</h1>
+        </header>
 
-        {showNotificationBanner && (
-          <Alert>
-            <Bell className="h-4 w-4" />
-            <AlertDescription className="flex items-center justify-between">
-              <span>Enable notifications to get reminders for your classes</span>
-              <Button size="sm" onClick={handleEnableNotifications}>
-                Enable
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {permission === "denied" && settings?.enabled && (
-          <Alert variant="destructive">
-            <BellOff className="h-4 w-4" />
-            <AlertDescription>
-              Notifications are blocked. Enable them in your browser settings to receive class reminders.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {nextClass && (
-          <Card className="bg-primary text-primary-foreground animate-scale-in hover-scale overflow-hidden">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg sm:text-xl">Next Class</CardTitle>
-              <CardDescription className="text-primary-foreground/80 text-sm">
-                Starting at {nextClass.start_time}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1.5">
-                <p className="text-base sm:text-lg font-semibold truncate">{nextClass.course_name}</p>
-                {nextClass.room_number && (
-                  <p className="text-sm truncate">Room: {nextClass.room_number}</p>
-                )}
-                {nextClass.professor && (
-                  <p className="text-sm truncate">Professor: {nextClass.professor}</p>
-                )}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+          <section aria-labelledby="today-classes-title" className="min-w-0 rounded-lg border bg-card">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
+              <div>
+                <h2 id="today-classes-title" className="text-lg font-semibold">Class agenda</h2>
+                {schedules?.[0] && <p className="text-sm text-muted-foreground">{schedules[0].name}</p>}
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-3">
-          <Card 
-            className="cursor-pointer hover:bg-accent transition-all hover-scale active:scale-95 overflow-hidden"
-            onClick={() => navigate("/schedule")}
-          >
-            <CardContent className="flex flex-col items-center justify-center p-4 sm:p-6 min-h-[120px] sm:min-h-[140px]">
-              <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mb-2 text-primary transition-transform" />
-              <h3 className="font-semibold text-sm sm:text-base">Schedule</h3>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center mt-1 hidden sm:block">
-                View and manage your classes
+              <Button asChild variant="outline" size="sm"><Link to="/schedule">Open timetable</Link></Button>
+            </header>
+            {scheduleError || classError ? (
+              <p role="alert" className="px-4 py-8 text-sm text-muted-foreground sm:px-6">Your timetable could not be loaded. Open it to try again.</p>
+            ) : todayClasses.length === 0 ? (
+              <p className="px-4 py-8 text-sm text-muted-foreground sm:px-6">
+                {schedules?.length ? "There are no classes on your timetable today." : "Create a timetable to see your classes here."}
               </p>
-            </CardContent>
-          </Card>
+            ) : (
+              <ol className="divide-y">
+                {todayClasses.map((item) => {
+                  const start = item.start_time.slice(0, 5);
+                  const end = item.end_time.slice(0, 5);
+                  const isCurrent = currentTime >= start && currentTime < end;
+                  const status = isCurrent ? "In progress" : item.id === nextClass?.id ? "Next class" : null;
+                  const location = [item.building, item.room_number && `Room ${item.room_number}`].filter(Boolean).join(" · ");
+                  return (
+                    <li key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 px-4 py-4 sm:grid-cols-[5rem_minmax(0,1fr)] sm:px-6">
+                      <div className="text-sm tabular-nums">
+                        <time dateTime={start} className="block font-semibold">{start}</time>
+                        <time dateTime={end} className="block text-muted-foreground">{end}</time>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <h3 className="break-words font-medium">{item.course_name}</h3>
+                          {status && <span className="text-xs font-semibold text-primary">{status}</span>}
+                        </div>
+                        {(item.course_code || location) && (
+                          <p className="mt-1 break-words text-sm text-muted-foreground">
+                            {[item.course_code, location].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
 
-          <Card 
-            className="cursor-pointer hover:bg-accent transition-all hover-scale active:scale-95 overflow-hidden"
-            onClick={() => navigate("/chat")}
-          >
-            <CardContent className="flex flex-col items-center justify-center p-4 sm:p-6 min-h-[120px] sm:min-h-[140px]">
-              <MessageSquare className="h-10 w-10 sm:h-12 sm:w-12 mb-2 text-primary transition-transform" />
-              <h3 className="font-semibold text-sm sm:text-base">AI Chat</h3>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center mt-1 hidden sm:block">
-                Ask questions about campus
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="cursor-pointer hover:bg-accent transition-all hover-scale active:scale-95 overflow-hidden col-span-2 md:col-span-1"
-            onClick={() => navigate("/navigate")}
-          >
-            <CardContent className="flex flex-col items-center justify-center p-4 sm:p-6 min-h-[120px] sm:min-h-[140px]">
-              <Compass className="h-10 w-10 sm:h-12 sm:w-12 mb-2 text-primary transition-transform" />
-              <h3 className="font-semibold text-sm sm:text-base">Navigate</h3>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center mt-1 hidden sm:block">
-                Find your way around campus
-              </p>
-            </CardContent>
-          </Card>
+          <section aria-labelledby="reminders-title" className="rounded-lg border bg-card p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-primary">
+              {permission === "denied" ? <BellOff className="size-4" aria-hidden="true" /> : <Bell className="size-4" aria-hidden="true" />}
+              <h2 id="reminders-title" className="font-semibold text-foreground">Class reminders</h2>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {permission === "denied"
+                ? "Your browser has blocked notifications. Allow them in site settings to receive reminders."
+                : "Choose how early you want to be reminded before class."}
+            </p>
+            {showNotificationBanner ? (
+              <Button size="sm" onClick={handleEnableNotifications} className="mt-4">Enable reminders</Button>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="mt-4"><Link to="/profile">Reminder settings</Link></Button>
+            )}
+          </section>
         </div>
       </div>
     </Layout>

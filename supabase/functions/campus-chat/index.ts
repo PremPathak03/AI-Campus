@@ -73,7 +73,8 @@ IMPORTANT DATES:
 - Midterms: Week 8 of semester
 - Finals: Last week of semester
 
-Be helpful, concise, and friendly. If asked about specific class schedules or personal information, remind users to check their schedule in the app.`;
+Use only the campus facts above. If a detail is missing, say so and suggest checking with Student Services.
+For specific class schedules or personal information, direct students to their own timetable in the app.`;
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {

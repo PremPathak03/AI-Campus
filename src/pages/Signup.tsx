@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
@@ -74,43 +75,54 @@ const Signup = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-8">
+      <Card className="w-full max-w-md shadow-none">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
-          <CardDescription>Sign up for AI Campus</CardDescription>
+          <div className="mb-4 flex items-center gap-2.5 text-sm font-semibold">
+            <img src="/logo.jpg" alt="" className="size-8 rounded-md" /> AI Campus
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight">Create an account</h1>
+          <CardDescription>Use an email address you can verify.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
+              <Label htmlFor="signup-name">Full name</Label>
               <Input
+                id="signup-name"
                 type="text"
-                placeholder="Full Name"
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="signup-email">Email address</Label>
               <Input
+                id="signup-email"
                 type="email"
-                placeholder="Email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="signup-password">Password</Label>
               <Input
+                id="signup-password"
                 type="password"
-                placeholder="Password"
+                autoComplete="new-password"
+                aria-describedby="signup-password-help"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <p id="signup-password-help" className="text-xs text-muted-foreground">At least 8 characters.</p>
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Creating Account..." : "Create Account"}
+              {isLoading ? "Creating account…" : "Create account"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
@@ -121,7 +133,7 @@ const Signup = () => {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 };
 

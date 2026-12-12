@@ -84,17 +84,15 @@ function heuristicParse(content: string): ParsedClass[] {
           }
         }
         // Course name heuristic: first non-empty line in buffer
-        const courseLine = buffer[0] || "Untitled Course";
-        classes.push({
-          course_name: courseLine.replace(timeRangeRegex, '').trim() || 'Untitled Course',
-          start_time: start,
-          end_time: end,
-          days_of_week: days.length ? days : dayWords.filter(d => d !== 'Sunday' && d !== 'Saturday').slice(0,5), // fallback weekdays
-          room_number: undefined,
-          building: undefined,
-          floor: undefined,
-          professor: undefined,
-        });
+        const courseName = buffer[0].replace(timeRangeRegex, '').trim();
+        if (courseName && days.length) {
+          classes.push({
+            course_name: courseName,
+            start_time: start,
+            end_time: end,
+            days_of_week: days,
+          });
+        }
       }
       buffer = [];
     }
@@ -205,6 +203,7 @@ Extract ALL classes with the following information:
 - days_of_week (required, array of days: ["Monday", "Tuesday", etc.])
 - notes (optional)
 
+Include only classes whose names, days, and times appear in the source.
 Return ONLY valid JSON array of classes. No markdown, no explanations.`
               }
             ]
@@ -226,6 +225,7 @@ Extract ALL classes with the following information:
 - days_of_week (required, array of days: ["Monday", "Tuesday", etc.])
 - notes (optional)
 
+Include only classes whose names, days, and times appear in the source.
 Return ONLY valid JSON array of classes. No markdown, no explanations.
 
 Parse this schedule and return a JSON array of classes:

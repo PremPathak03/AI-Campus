@@ -1,69 +1,50 @@
-# 🎓 AI Campus App
+# AI Campus
 
-A modern mobile-first progressive web application for campus life management, built with React and powered by AI assistance.
+AI Campus is a timetable and campus guide for JIS University. Students can import classes,
+set reminders, find rooms and buildings, and ask questions about campus services.
 
-## ✨ Features
+## Local setup
 
-### 📅 Smart Schedule Management
-- Import and manage class schedules with AI-powered parsing
-- Weekly and daily calendar views
-- Automatic class reminder notifications
-- Intelligent notification scheduling
+Use Node.js 22 or later. For a local database, install the [Supabase CLI](https://supabase.com/docs/guides/local-development) and run Docker.
 
-### 🔔 Smart Notifications
-- Automatic class reminders before each session
-- Customizable notification timing (5-60 minutes before class)
-- Do Not Disturb mode with custom hours
-- Push notifications support on both web and mobile
+```bash
+git clone https://github.com/PremPathak03/AI-Campus.git
+cd AI-Campus
+npm ci
+supabase start
+supabase db reset
+```
 
-### 💬 Campus Chat
-- Real-time messaging with AI assistance
-- Group discussions and announcements
-- Firebase-powered chat infrastructure
+Copy `.env.example` to `.env`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` using the local API URL and publishable key reported by `supabase status`. For a hosted Supabase project, use that project’s URL and publishable key. Apply the migrations to your own project before running the app. Firebase configuration is needed for push messaging.
 
-### 🗺️ Campus Navigation
-- Interactive campus map
-- Turn-by-turn directions to buildings
-- Location-based services
-- Optimized route planning
+For AI campus chat and AI-assisted timetable parsing, add `GEMINI_API_KEY` to a local, ignored file such as `supabase/functions/.env.local`. Serve functions and start Vite in separate terminals.
 
-### 👤 Profile & Settings
-- User profile management
-- Notification preferences
-- Theme customization (Light/Dark/System)
-- Account settings
+```bash
+supabase functions serve --env-file supabase/functions/.env.local
+npm run dev
+```
 
-## 🛠️ Technology Stack
+Use the address Vite prints. Create an account and confirm it through the email inbox shown by `supabase status` if confirmation is enabled. Open **Schedule**, create a timetable, and import [the sample timetable](examples/sample-timetable.txt). Review the extracted classes before saving. The importer accepts TXT, CSV, and PDFs with selectable text up to 4 MB. A basic text parser is available when Gemini is absent.
 
-- **Frontend**: React 18 + TypeScript + Vite
-- **UI Framework**: Tailwind CSS + shadcn/ui
-- **Backend**: Supabase (PostgreSQL + Auth + Realtime)
-- **Notifications**: Firebase Cloud Messaging + Capacitor Local Notifications
-- **Mobile**: Capacitor 7 for native Android app
-- **State Management**: React Hooks + Custom hooks
-- **Routing**: React Router v6
+For hosted functions, configure `GEMINI_API_KEY` as a Supabase Edge Function secret and deploy `campus-chat` and `parse-schedule` to your project.
 
-## 📱 Mobile App
+## Android debug build
 
-Native Android APK available with:
-- Full offline support
-- Native push notifications
-- Optimized mobile UI/UX
-- Smooth animations and transitions
-- Touch-optimized interactions
+Install [Android Studio for Capacitor 7](https://capacitorjs.com/docs/v7/getting-started/environment-setup) with Android SDK 35 and JDK 21. Configure the client environment before building. On a device or emulator, use a Supabase URL the device can reach. Native push notifications require the Firebase Android configuration for `com.aicampus.app` at `android/app/google-services.json`.
 
-## 🎨 Design Highlights
+```bash
+npm run build
+npx cap sync android
+npx cap open android
+```
 
-- **Mobile-First**: Responsive design optimized for small screens
-- **Modern UI**: Clean, intuitive interface with smooth animations
-- **Accessibility**: WCAG compliant with keyboard navigation
-- **Dark Mode**: Full theme support with system preference detection
-- **Performance**: Optimized bundle size and lazy loading
+Run the app from Android Studio, or run `./gradlew assembleDebug` from the `android` directory (`.\gradlew.bat assembleDebug` on Windows). The APK is written to `android/app/build/outputs/apk/debug/`.
 
-## 📸 Screenshots
+## Checks
 
-> A comprehensive campus management solution that helps students stay organized and connected.
+```bash
+npm test
+npm run build
+```
 
----
-
-**Built with ❤️ using React, TypeScript, and AI assistance**
+The import checks cover normalization, validation, and stable row IDs for retrying a save.

@@ -10,7 +10,7 @@ const Layout = ({ children }: LayoutProps) => {
   return (
     <div className="flex flex-col min-h-screen bg-background overflow-x-hidden">
       <Header />
-      <main className="flex-1 w-full px-3 sm:px-4 py-4 pb-20 overflow-x-hidden">
+      <main className="mx-auto w-full max-w-6xl flex-1 overflow-x-hidden px-4 py-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-8">
         {children}
       </main>
       <BottomNav />

@@ -3,7 +3,7 @@ import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Plus, Upload, Calendar as CalendarIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -33,7 +33,7 @@ const Schedule = () => {
   const [selectedClasses, setSelectedClasses] = useState<Set<string>>(new Set());
   const [isSelectionMode, setIsSelectionMode] = useState(false);
 
-  const { data: schedules } = useSchedules(userId);
+  const { data: schedules, isLoading: schedulesLoading, isError: schedulesError } = useSchedules(userId);
   const { data: classes } = useClasses(selectedScheduleId);
   const { data: settings } = useNotificationSettings(userId);
   const { scheduleClassReminder } = useNotifications();
@@ -61,8 +61,7 @@ const Schedule = () => {
   const handleCreateSchedule = async () => {
     if (!userId) return;
     const newSchedule = await createSchedule.mutateAsync({
-      name: "My Schedule",
-      semester: "Spring 2024",
+      name: "My timetable",
       user_id: userId,
     });
     setSelectedScheduleId(newSchedule.id);
@@ -137,12 +136,20 @@ const Schedule = () => {
     return byDay;
   };
 
-  if (!userId) {
+  if (!userId || schedulesLoading) {
     return (
       <Layout>
         <div className="flex items-center justify-center h-64">
-          <p className="text-muted-foreground">Please log in to view your schedule</p>
+          <p role="status" className="text-muted-foreground">Loading timetable…</p>
         </div>
+      </Layout>
+    );
+  }
+
+  if (schedulesError) {
+    return (
+      <Layout>
+        <p role="alert" className="rounded-lg border bg-card p-4">The timetable could not be loaded. Refresh to try again.</p>
       </Layout>
     );
   }
@@ -173,7 +180,7 @@ const Schedule = () => {
             <p className="text-sm text-muted-foreground truncate">
               {isSelectionMode
                 ? `${selectedClasses.size} selected`
-                : "Manage your class schedule"}
+                : "Check your timetable or import classes"}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -209,7 +216,7 @@ const Schedule = () => {
                 )}
                 <Button variant="outline" size="sm" onClick={() => setIsImporting(true)}>
                   <Upload className="mr-1 h-4 w-4" />
-                  <span className="hidden sm:inline">Import</span>
+                  Import
                 </Button>
                 <Button size="sm" onClick={() => setIsAddingClass(true)}>
                   <Plus className="mr-1 h-4 w-4" />
@@ -337,11 +344,13 @@ const Schedule = () => {
         <Sheet open={isImporting} onOpenChange={setIsImporting}>
           <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
             <SheetHeader>
-              <SheetTitle>Import Schedule</SheetTitle>
+              <SheetTitle>Import a timetable</SheetTitle>
+              <SheetDescription>Review the extracted classes before adding them to your timetable.</SheetDescription>
             </SheetHeader>
             <div className="mt-6">
               {selectedScheduleId && (
                 <ScheduleImport
+                  key={selectedScheduleId}
                   scheduleId={selectedScheduleId}
                   onComplete={() => setIsImporting(false)}
                 />

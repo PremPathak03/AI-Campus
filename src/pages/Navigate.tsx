@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import Layout from "@/components/layout/Layout";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, MapPin, Star, Clock } from "lucide-react";
 import {
@@ -43,15 +43,16 @@ const Navigate = () => {
     <Layout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Campus Navigation</h1>
-          <p className="text-muted-foreground">Find your way around campus</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Find a campus room</h1>
         </div>
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+          <Search className="absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Search by room number, building, or room type..."
+            type="search"
+            aria-label="Search campus rooms"
+            placeholder="Room, building, or room type"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -92,21 +93,8 @@ const Navigate = () => {
           <TabsContent value="search" className="space-y-4 mt-4">
             {searchTerm.length === 0 ? (
               <Card>
-                <CardHeader>
-                  <CardTitle>Search for Rooms</CardTitle>
-                  <CardDescription>
-                    Enter a room number, building name, or room type to find your destination
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-sm text-muted-foreground space-y-2">
-                    <p>💡 Tips:</p>
-                    <ul className="list-disc list-inside space-y-1 ml-2">
-                      <li>Search by room number (e.g., "101", "202")</li>
-                      <li>Search by building (e.g., "Engineering", "EB")</li>
-                      <li>Search by type (e.g., "Lab", "Classroom")</li>
-                    </ul>
-                  </div>
+                <CardContent className="p-4 text-sm text-muted-foreground">
+                  Try a room number such as <strong>101</strong> or a room type such as <strong>Lab</strong>.
                 </CardContent>
               </Card>
             ) : searchResults.length === 0 ? (
@@ -134,7 +122,6 @@ const Navigate = () => {
             {favoriteRooms.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center">
-                  <Star className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-muted-foreground mb-2">No favorites yet</p>
                   <p className="text-sm text-muted-foreground">
                     Star locations you visit frequently for quick access
@@ -160,7 +147,6 @@ const Navigate = () => {
             {recentRooms.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center">
-                  <Clock className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-muted-foreground mb-2">No recent searches</p>
                   <p className="text-sm text-muted-foreground">
                     Your recently viewed locations will appear here
